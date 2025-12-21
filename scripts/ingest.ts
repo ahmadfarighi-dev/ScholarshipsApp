@@ -1,4 +1,4 @@
-import { runScraper } from "../scrapers/runScraper";
+import { runScraper } from "../scrapers/runScraper.ts";
 
 runScraper()
   .then(() => {

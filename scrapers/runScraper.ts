@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
-import { SOURCES } from "./sources";
-import { saveScholarshipIfNew } from "../lib/dedup";
+import { SOURCES } from "./sources.ts";
+import { saveScholarshipIfNew } from "../lib/dedup.ts";
 
 export async function runScraper() {
   const browser = await chromium.launch({ headless: true });
