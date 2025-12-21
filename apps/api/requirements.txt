@@ -1,0 +1,19 @@
+fastapi
+uvicorn[standard]
+python-multipart
+
+SQLAlchemy>=2.0
+alembic
+pydantic-settings
+email-validator
+
+psycopg[binary]
+
+python-jose[cryptography]
+passlib[bcrypt]
+
+# Phase 3 (ingestion + dedup)
+playwright
+beautifulsoup4
+lxml
+rapidfuzz
