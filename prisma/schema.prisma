@@ -1,0 +1,264 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum GradeLevel {
+  JUNIOR
+  SENIOR
+}
+
+enum GradeEligibility {
+  JUNIOR
+  SENIOR
+  BOTH
+  UNKNOWN
+}
+
+enum TestRequirement {
+  REQUIRED
+  OPTIONAL
+  UNKNOWN
+}
+
+enum ApplicationStatus {
+  PREPARED
+  REVIEWED
+  SUBMITTED
+  ABANDONED
+}
+
+enum FileKind {
+  TRANSCRIPT
+  ESSAY
+  RECOMMENDATION_META
+  SCREENSHOT
+  HTML_CAPTURE
+  OTHER
+}
+
+enum StorageProvider {
+  LOCAL
+  S3
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // SaaS-readiness fields (safe defaults for private-use)
+  plan      String   @default("private")
+  isActive  Boolean  @default(true)
+
+  students  Student[]
+  files     File[]
+  auditLogs AuditLog[]
+}
+
+model Student {
+  id        String   @id @default(cuid())
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // PII (name, DOB, address, email, optional income, etc.) encrypted at rest.
+  piiEncrypted String
+
+  gradeLevel GradeLevel
+  stateOfResidence String
+
+  gpaWeighted   Float?
+  gpaUnweighted Float?
+  satScore      Int?
+  actScore      Int?
+  intendedMajors String[]
+
+  fafsaCompleted Boolean @default(false)
+  fafsaYear      Int?
+
+  // Optional structured experience (non-PII; freeform details should go in piiEncrypted)
+  volunteerHours Int?
+  workExperienceYears Float?
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  essays    Essay[]
+  recommendations Recommendation[]
+  applications Application[]
+  files     File[]
+  auditLogs AuditLog[]
+
+  @@index([userId])
+}
+
+model Essay {
+  id        String   @id @default(cuid())
+  studentId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  title String
+  tags  String[]
+  contentEncrypted String
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+}
+
+model Recommendation {
+  id        String   @id @default(cuid())
+  studentId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // No letters stored. Only encrypted metadata.
+  metadataEncrypted String
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+}
+
+model Scholarship {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  name        String
+  sponsor     String?
+  descriptionShort String?
+  sourceUrl   String
+  sourceDomain String
+
+  deadline    DateTime?
+  awardAmountMin Int?
+  awardAmountMax Int?
+  renewable   Boolean?
+
+  gradeEligibility GradeEligibility @default(UNKNOWN)
+  statesRestricted String[]
+  majorsEligible   String[]
+
+  meritBased Boolean?
+  needBased  Boolean?
+  testRequired TestRequirement @default(UNKNOWN)
+
+  eligibilityUnknown Boolean @default(false)
+
+  discoveredAt   DateTime @default(now())
+  lastSeenAt     DateTime @default(now())
+  lastVerifiedAt DateTime?
+
+  sourceType String
+  hashFingerprint String @unique
+
+  sources     ScholarshipSource[]
+  applications Application[]
+  auditLogs   AuditLog[]
+
+  @@index([deadline])
+  @@index([lastSeenAt])
+  @@index([sourceDomain])
+}
+
+model ScholarshipSource {
+  id           String   @id @default(cuid())
+  scholarshipId String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sourceType String
+  sourceName String
+  sourceUrl  String
+  rawData    Json?
+  lastSeenAt DateTime @default(now())
+
+  scholarship Scholarship @relation(fields: [scholarshipId], references: [id], onDelete: Cascade)
+
+  @@index([scholarshipId])
+  @@index([sourceUrl])
+}
+
+model Application {
+  id           String   @id @default(cuid())
+  scholarshipId String
+  studentId    String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  status       ApplicationStatus @default(PREPARED)
+  preparedAt   DateTime @default(now())
+  reviewedAt   DateTime?
+  submittedAt  DateTime?
+
+  // Snapshot hash lets us prove "what data we used" without duplicating sensitive content.
+  dataSnapshotHash String?
+
+  // Prepared automation session summary (never includes final submit click)
+  preparedSession Json?
+
+  scholarship Scholarship @relation(fields: [scholarshipId], references: [id], onDelete: Cascade)
+  student    Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  auditLogs  AuditLog[]
+  files      File[]
+
+  @@index([studentId])
+  @@index([scholarshipId])
+  @@index([status])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  userId       String
+  studentId    String?
+  scholarshipId String?
+  applicationId String?
+
+  action   String
+  details  Json?
+
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  student   Student?    @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  scholarship Scholarship? @relation(fields: [scholarshipId], references: [id], onDelete: SetNull)
+  application Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([studentId])
+  @@index([scholarshipId])
+  @@index([applicationId])
+}
+
+model File {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  userId    String
+  studentId String?
+  applicationId String?
+
+  kind      FileKind
+  filename  String
+  mimeType  String
+  sizeBytes Int?
+
+  storageProvider StorageProvider @default(LOCAL)
+  storageKey String
+  sha256     String?
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  student    Student?    @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  application Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([studentId])
+  @@index([applicationId])
+}
+
