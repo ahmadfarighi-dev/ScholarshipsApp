@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Popular Amazon Products</title>
+    <meta
+      name="description"
+      content="Browse a curated list of popular Amazon products with category filters and search."
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container">
+        <div class="header-top">
+          <div class="brand">
+            <div class="brand-mark" aria-hidden="true">A</div>
+            <div class="brand-text">
+              <h1>Popular Amazon Products</h1>
+              <p class="muted">
+                A simple, curated list with search + category filters.
+              </p>
+            </div>
+          </div>
+
+          <div class="header-actions">
+            <a
+              class="btn btn-ghost"
+              href="https://www.amazon.com/Best-Sellers/zgbs"
+              target="_blank"
+              rel="noreferrer noopener"
+              >Amazon Best Sellers</a
+            >
+          </div>
+        </div>
+
+        <section class="controls" aria-label="Browse controls">
+          <div class="control">
+            <label for="search">Search</label>
+            <input
+              id="search"
+              type="search"
+              placeholder="Try: air fryer, headphones, robot vacuum…"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="control">
+            <label for="category">Category</label>
+            <select id="category"></select>
+          </div>
+
+          <div class="control">
+            <label for="sort">Sort</label>
+            <select id="sort">
+              <option value="rank">Most popular</option>
+              <option value="name">Name (A–Z)</option>
+              <option value="category">Category</option>
+            </select>
+          </div>
+
+          <details class="control details">
+            <summary>Affiliate tag (optional)</summary>
+            <div class="details-body">
+              <label for="tag"
+                >Amazon Associate tag (e.g. <span class="mono">mytag-20</span>)</label
+              >
+              <div class="row">
+                <input
+                  id="tag"
+                  type="text"
+                  inputmode="text"
+                  placeholder="yourtag-20"
+                  autocomplete="off"
+                />
+                <button class="btn" id="saveTag" type="button">Save</button>
+                <button class="btn btn-ghost" id="clearTag" type="button">
+                  Clear
+                </button>
+              </div>
+              <p class="muted small">
+                This site uses Amazon search links. If you add a tag, it will be
+                appended as a <span class="mono">tag</span> query parameter.
+              </p>
+            </div>
+          </details>
+        </section>
+
+        <div class="chips" id="chips" aria-label="Quick category filters"></div>
+      </div>
+    </header>
+
+    <main id="main" class="container">
+      <section class="meta" aria-label="Results summary">
+        <div>
+          <p class="muted" id="resultsMeta">Loading…</p>
+        </div>
+        <div class="meta-right">
+          <button class="btn btn-ghost" id="reset" type="button">Reset</button>
+        </div>
+      </section>
+
+      <section aria-label="Product list">
+        <div class="grid" id="grid"></div>
+      </section>
+
+      <section class="note" aria-label="Disclosure">
+        <h2>Notes</h2>
+        <ul>
+          <li>
+            This is a curated list (not scraped). Popularity changes quickly—use
+            the “Amazon Best Sellers” link for live rankings.
+          </li>
+          <li>
+            Amazon links open in a new tab. Product availability and pricing
+            depend on your region and time.
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p class="muted small">
+          Built as a lightweight static site. Not affiliated with Amazon.
+        </p>
+        <p class="muted small" id="updated"></p>
+      </div>
+    </footer>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>
